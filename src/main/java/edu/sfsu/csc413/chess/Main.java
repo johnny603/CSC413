@@ -10,7 +10,6 @@ import edu.sfsu.csc413.chess.view.GameController;
 import edu.sfsu.csc413.chess.view.HttpView;
 import edu.sfsu.csc413.chess.view.NewGlyph;
 import edu.sfsu.csc413.chess.view.SwingView;
-import edu.sfsu.csc413.chess.view.ThreeDView;
 
 /**
  * Entry point.
