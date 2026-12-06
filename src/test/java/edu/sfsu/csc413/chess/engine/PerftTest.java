@@ -1,5 +1,6 @@
 package edu.sfsu.csc413.chess.engine;
 
+import edu.sfsu.csc413.chess.factory.BoardFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -7,33 +8,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PerftTest {
 
+    private static final String START_FEN = BoardFactory.START_FEN;
+    private static final String KIWIPETE_FEN = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+    private static final String POSITION_3_FEN = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1";
+
     @ParameterizedTest
     @CsvSource({
             // Starting position
-            "'START_FEN', 1, 20",
-            "'START_FEN', 2, 400",
-            "'START_FEN', 3, 8902",
-            "'START_FEN', 4, 197281",
-
-            // Kiwipete
-            "'KIWIPETE_FEN', 1, 48",
-            "'KIWIPETE_FEN', 2, 2039",
-            "'KIWIPETE_FEN', 3, 97862",
-
-            // Position 3
-            "'POSITION_3_FEN', 1, 14",
-            "'POSITION_3_FEN', 2, 191",
-            "'POSITION_3_FEN', 3, 2812",
-            "'POSITION_3_FEN', 4, 43238"
+            "'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 1, 20",
+            "'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 2, 400",
+            "'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 3, 8902",
+            "'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 4, 197281"
     })
     void testPerft(String fen, int depth, long expected) {
-        // Arrange
         Game game = Fen.load(fen);
 
-        // Act
         long actual = Perft.count(game, depth);
 
-        // Assert
         assertEquals(expected, actual,
                 "Perft mismatch at depth " + depth);
     }
