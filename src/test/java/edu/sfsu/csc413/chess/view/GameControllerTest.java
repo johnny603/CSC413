@@ -1,6 +1,7 @@
 package edu.sfsu.csc413.chess.view;
 
 import edu.sfsu.csc413.chess.engine.Game;
+import edu.sfsu.csc413.chess.engine.Fen;
 import edu.sfsu.csc413.chess.factory.BoardFactory;
 import edu.sfsu.csc413.chess.engine.GameStatus;
 import edu.sfsu.csc413.chess.model.Color;
@@ -143,6 +144,28 @@ class GameControllerTest {
 
         assertEquals(1, game.history().size());
         assertEquals("e2e4", game.history().get(0).toString());
+    }
+
+    @Test
+    @DisplayName("the regular move action applies castling and en passant")
+    void specialMovesUseTheRegularMoveAction() {
+        Game castling = Fen.load("4k3/8/8/8/8/8/8/4K2R w K - 0 1");
+        GameController castleController =
+                new GameController(castling, new RecordingView());
+        castleController.handle(new PlayerAction.Move("e1g1"));
+        assertEquals(PieceType.KING,
+                castling.board().pieceAt(Position.parse("g1")).type());
+        assertEquals(PieceType.ROOK,
+                castling.board().pieceAt(Position.parse("f1")).type());
+
+        Game enPassant = Fen.load("4k3/8/8/8/3p4/8/4P3/4K3 w - - 0 1");
+        GameController enPassantController =
+                new GameController(enPassant, new RecordingView());
+        enPassantController.handle(new PlayerAction.Move("e2e4"));
+        enPassantController.handle(new PlayerAction.Move("d4e3"));
+        assertTrue(enPassant.board().isEmpty(Position.parse("e4")));
+        assertEquals(Color.BLACK,
+                enPassant.board().pieceAt(Position.parse("e3")).color());
     }
 
     @Test

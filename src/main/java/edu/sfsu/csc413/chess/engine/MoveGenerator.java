@@ -3,8 +3,10 @@ package edu.sfsu.csc413.chess.engine;
 import edu.sfsu.csc413.chess.model.Board;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
+import edu.sfsu.csc413.chess.model.MoveType;
 import edu.sfsu.csc413.chess.model.Position;
 import edu.sfsu.csc413.chess.model.Piece;
+import edu.sfsu.csc413.chess.model.PieceType;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -69,29 +71,60 @@ public final class MoveGenerator {
     }
 
     /**
-     * Every move {@code color} may legally play in the given position.
-     *
-     * <p>At M4 this is {@link #pseudoLegalMoves} unfiltered: the right colour
-     * and the right geometry. M5 adds the one global rule, king safety, here
-     * and only here. {@code Game.legalMoves()} calls this and does not change
-     * when it tightens.
+     * Legal moves for callers that only have a board and color. This
+     * compatibility overload cannot generate history-dependent moves; use
+     * {@link #legalMoves(Game)} when castling rights or en passant state matter.
      */
-    // m5 accounts for isAttacked, isInCheck, and kingPosition in the filter
     public static List<Move> legalMoves(Board board, Color color) {
+        return filterLegalMoves(board, color, pseudoLegalMoves(board, color));
+    }
+
+    /**
+     * Every move the current side may legally play, including history-based
+     * moves that require the complete game state.
+     */
+    public static List<Move> legalMoves(Game game) {
+        return filterLegalMoves(
+                game.board(), game.sideToMove(), pseudoLegalMoves(game));
+    }
+
+    private static List<Move> filterLegalMoves(
+            Board board,
+            Color color,
+            List<Move> candidates) {
         List<Move> legalMoves = new ArrayList<>();
-        // for each legal move
-        for (Move move : pseudoLegalMoves(board, color)) {
+        for (Move move : candidates) {
+            if (move.type() == MoveType.CASTLING
+                    && !castleTransitIsSafe(board, move, color)) {
+                continue;
+            }
             board.apply(move);
             boolean kingInCheck = isInCheck(board, color);
-            // board has been modified since this is the filter
             board.undo(move);
-
-            // this removes a legalmove it it makes a king in check
             if (!kingInCheck) {
                 legalMoves.add(move);
             }
         }
         return legalMoves;
+    }
+
+    private static boolean castleTransitIsSafe(Board board, Move move, Color color) {
+        if (isAttacked(board, move.from(), color.opposite())) {
+            return false;
+        }
+        Piece king = board.pieceAt(move.from());
+        int direction = Integer.signum(move.to().file() - move.from().file());
+        Position transit = new Position(
+                move.from().file() + direction, move.from().rank());
+
+        board.place(move.from(), null);
+        board.place(transit, king);
+        try {
+            return !isAttacked(board, transit, color.opposite());
+        } finally {
+            board.place(transit, null);
+            board.place(move.from(), king);
+        }
     }
 
     /**
@@ -101,32 +134,38 @@ public final class MoveGenerator {
      * @return
      */
     public static GameStatus status(Board board, Color sideToMove) {
-        // status checks for boolean values
-        boolean isInCheck = isInCheck(board, sideToMove);
+        boolean inCheck = isInCheck(board, sideToMove);
         boolean hasLegalMoves = !legalMoves(board, sideToMove).isEmpty();
-
-        // Four states, four statuses, as in the m6 handout table
-        if (!isInCheck && hasLegalMoves) {
+        if (!inCheck && hasLegalMoves) {
             return GameStatus.IN_PROGRESS;
         }
-
-        if (isInCheck && hasLegalMoves) {
+        if (inCheck && hasLegalMoves) {
             return GameStatus.CHECK;
         }
-
-        if (isInCheck && !hasLegalMoves) {
+        if (inCheck) {
             return GameStatus.CHECKMATE;
         }
+        return GameStatus.STALEMATE;
+    }
 
-        if (!isInCheck && !hasLegalMoves) {
-            return GameStatus.STALEMATE;
+    public static GameStatus status(Game game) {
+        boolean inCheck = isInCheck(game.board(), game.sideToMove());
+        boolean hasLegalMoves = !legalMoves(game).isEmpty();
+        if (!inCheck && hasLegalMoves) {
+            return GameStatus.IN_PROGRESS;
         }
-
-        throw new IllegalStateException("Unreachable Game Status");
+        if (inCheck && hasLegalMoves) {
+            return GameStatus.CHECK;
+        }
+        if (inCheck) {
+            return GameStatus.CHECKMATE;
+        }
+        return GameStatus.STALEMATE;
     }
 
     /**
-     * Every geometrically possible move for {@code color}, king safety aside.
+     * Every geometrically possible ordinary move for {@code color}, king
+     * safety aside.
      *
      * <p>This is the loop from session 6 §3 and M3's {@code Game.legalMoves()},
      * moved here unchanged. Note how little it knows: it never asks what kind
@@ -143,5 +182,80 @@ public final class MoveGenerator {
             moves.addAll(board.pieceAt(from).pseudoLegalMoves(board, from));
         }
         return moves;
+    }
+
+    public static List<Move> pseudoLegalMoves(Game game) {
+        Board board = game.board();
+        Color color = game.sideToMove();
+        List<Move> moves = pseudoLegalMoves(board, color);
+
+        for (Position from : board.positionsOf(color)) {
+            Piece king = board.pieceAt(from);
+            if (king.type() == PieceType.KING) {
+                addCastlingMoves(game, from, king, moves);
+            } else if (king.type() == PieceType.PAWN) {
+                addEnPassantMove(game, from, king, moves);
+            }
+        }
+        return moves;
+    }
+
+    private static void addCastlingMoves(
+            Game game,
+            Position from,
+            Piece king,
+            List<Move> moves) {
+        int homeRank = king.color() == Color.WHITE ? 0 : Position.BOARD_SIZE - 1;
+        if (from.file() != 4 || from.rank() != homeRank) {
+            return;
+        }
+        Board board = game.board();
+        for (CastleSide side : CastleSide.values()) {
+            if (!game.castlingRights().canCastle(king.color(), side)) {
+                continue;
+            }
+            boolean kingside = side == CastleSide.KINGSIDE;
+            int rookFile = kingside ? 7 : 0;
+            Position rookPosition = new Position(rookFile, homeRank);
+            Piece rook = board.pieceAt(rookPosition);
+            if (rook == null || rook.type() != PieceType.ROOK
+                    || rook.color() != king.color()) {
+                continue;
+            }
+
+            int[] emptyFiles = kingside ? new int[] { 5, 6 } : new int[] { 1, 2, 3 };
+            boolean clear = true;
+            for (int file : emptyFiles) {
+                if (!board.isEmpty(new Position(file, homeRank))) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (clear) {
+                moves.add(Move.castling(
+                        from, new Position(kingside ? 6 : 2, homeRank), king));
+            }
+        }
+    }
+
+    private static void addEnPassantMove(
+            Game game,
+            Position from,
+            Piece pawn,
+            List<Move> moves) {
+        Position target = game.enPassantTarget().orElse(null);
+        if (target == null
+                || target.rank() != from.rank() + pawn.color().pawnDirection()
+                || Math.abs(target.file() - from.file()) != 1
+                || !game.board().isEmpty(target)) {
+            return;
+        }
+
+        Position capturedPosition = new Position(target.file(), from.rank());
+        Piece capturedPawn = game.board().pieceAt(capturedPosition);
+        if (capturedPawn != null && capturedPawn.type() == PieceType.PAWN
+                && capturedPawn.color() != pawn.color()) {
+            moves.add(Move.enPassant(from, target, pawn, capturedPawn));
+        }
     }
 }

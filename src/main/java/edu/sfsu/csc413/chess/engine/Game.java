@@ -4,8 +4,14 @@ import edu.sfsu.csc413.chess.factory.BoardFactory;
 import edu.sfsu.csc413.chess.model.Board;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
+import edu.sfsu.csc413.chess.model.MoveType;
+import edu.sfsu.csc413.chess.model.Piece;
+import edu.sfsu.csc413.chess.model.PieceType;
+import edu.sfsu.csc413.chess.model.Position;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,8 +24,8 @@ import java.util.Optional;
  * will let us swap the console for a graphical UI later without changing a
  * line of the rules.
  *
- * <p>{@code Game} is built by composition: it <em>has</em> a board, a history,
- * and a side to move, and it owns all three. Nothing else holds them.
+ * <p>{@code Game} owns the board, move history, side to move, castling rights,
+ * en passant target, and the snapshots needed to undo moves.
  */
 public class Game {
 
@@ -28,15 +34,27 @@ public class Game {
 
     // has-a move history
     private final List<Move> history = new ArrayList<>();
+    private final Deque<UndoState> undoHistory = new ArrayDeque<>();
 
     // has-a side to move
     private Color sideToMove;
+    private CastlingRights castlingRights;
+    private Position enPassantTarget;
+
+    private record UndoState(
+            Move move,
+            Piece capturedPiece,
+            Position capturedPosition,
+            CastlingRights previousCastlingRights,
+            Position previousEnPassantTarget,
+            Color previousSideToMove) {
+    }
 
     /**
      * Starts a game from the standard opening position.
      */
     public Game() {
-        this(BoardFactory.standard(), Color.WHITE);
+        this(BoardFactory.standard(), Color.WHITE, CastlingRights.all(), null);
     }
 
     /**
@@ -45,7 +63,7 @@ public class Game {
      */
     // Calls the MoveGenerator to retrieve status
     public GameStatus status() {
-        return MoveGenerator.status(board, sideToMove);
+        return MoveGenerator.status(this);
     }
 
     /**
@@ -61,8 +79,21 @@ public class Game {
      * Starts a game from a given position — used by tests and FEN loading.
      */
     public Game(Board board, Color sideToMove) {
+        this(board, sideToMove, CastlingRights.none(), null);
+    }
+
+    /**
+     * Starts a game with explicit history-dependent position state.
+     */
+    public Game(
+            Board board,
+            Color sideToMove,
+            CastlingRights castlingRights,
+            Position enPassantTarget) {
         this.board = board;
         this.sideToMove = sideToMove;
+        this.castlingRights = castlingRights;
+        this.enPassantTarget = enPassantTarget;
     }
 
     public Board board() {
@@ -71,6 +102,14 @@ public class Game {
 
     public Color sideToMove() {
         return sideToMove;
+    }
+
+    public CastlingRights castlingRights() {
+        return castlingRights;
+    }
+
+    public Optional<Position> enPassantTarget() {
+        return Optional.ofNullable(enPassantTarget);
     }
 
     /**
@@ -84,16 +123,11 @@ public class Game {
     }
 
     /**
-     * Every move the side to move may play right now.
-     *
-     * <p>At M3 "legal" means the right colour and the right geometry: every
-     * pseudo-legal move of every piece belonging to {@link #sideToMove()}. King
-     * safety arrives in M5 and tightens this method without changing its name
-     * or its callers.
+     * Every move the side to move may play right now, including history-based
+     * special moves and the king-safety rule.
      */
-    // call the moveGenerator
     public List<Move> legalMoves() {
-        return MoveGenerator.legalMoves(board, sideToMove);
+        return MoveGenerator.legalMoves(this);
     }
 
     /**
@@ -130,34 +164,90 @@ public class Game {
         if (!legalMoves().contains(move)) {
             throw new IllegalArgumentException("Illegal move: " + move);
         }
+
+        Position capturedPosition = move.isCapture()
+                ? (move.type() == MoveType.EN_PASSANT
+                        ? new Position(move.to().file(), move.from().rank())
+                        : move.to())
+                : null;
+        Piece capturedPiece = capturedPosition == null ? null : board.pieceAt(capturedPosition);
+        undoHistory.push(new UndoState(
+                move,
+                capturedPiece,
+                capturedPosition,
+                castlingRights,
+                enPassantTarget,
+                sideToMove));
+
         board.apply(move);
         history.add(move);
+        updateCastlingRights(move, capturedPiece, capturedPosition);
+        enPassantTarget = move.moved().type() == PieceType.PAWN
+                && Math.abs(move.to().rank() - move.from().rank()) == 2
+                ? new Position(move.from().file(),
+                        (move.from().rank() + move.to().rank()) / 2)
+                : null;
         sideToMove = sideToMove.opposite();
     }
 
     /**
      * Takes back the most recent move, returning it if there was one.
      *
-     * <p>Undo costs us almost nothing because {@link Move} already records what
-     * was captured. In Week 10 this becomes the Command pattern proper.
+     * <p>The undo snapshot restores both the board effects and the historical
+     * state that determines future legal moves.
      */
-    // get the last move using the list interface
-    // then remove it
     public Optional<Move> undoLastMove() {
-        // check if the history list is empty
         if (history.isEmpty()) {
             return Optional.empty();
         }
 
-        // get the last move and remove it from history
-        Move move = history.get(history.size() - 1);
+        UndoState undoState = undoHistory.pop();
+        Move move = undoState.move();
         history.remove(history.size() - 1);
 
-        // undo move from board and return to opposite color
-        board.undo(move);
-        sideToMove = sideToMove.opposite();
+        board.undo(
+                move,
+                undoState.capturedPosition() == null
+                        ? move.to()
+                        : undoState.capturedPosition(),
+                undoState.capturedPiece());
+        castlingRights = undoState.previousCastlingRights();
+        enPassantTarget = undoState.previousEnPassantTarget();
+        sideToMove = undoState.previousSideToMove();
 
-        // return the move undone using the return type
         return Optional.of(move);
+    }
+
+    private void updateCastlingRights(
+            Move move,
+            Piece capturedPiece,
+            Position capturedPosition) {
+        if (move.moved().type() == PieceType.KING) {
+            castlingRights = castlingRights.revokeAll(move.moved().color());
+        } else if (move.moved().type() == PieceType.ROOK) {
+            castlingRights = revokeRookRight(
+                    castlingRights, move.moved().color(), move.from());
+        }
+        if (capturedPiece != null && capturedPiece.type() == PieceType.ROOK) {
+            castlingRights = revokeRookRight(
+                    castlingRights, capturedPiece.color(), capturedPosition);
+        }
+    }
+
+    private static CastlingRights revokeRookRight(
+            CastlingRights rights,
+            Color color,
+            Position position) {
+        int homeRank = color == Color.WHITE ? 0 : Position.BOARD_SIZE - 1;
+        if (position.rank() != homeRank) {
+            return rights;
+        }
+        if (position.file() == 0) {
+            return rights.revoke(color, CastleSide.QUEENSIDE);
+        }
+        if (position.file() == Position.BOARD_SIZE - 1) {
+            return rights.revoke(color, CastleSide.KINGSIDE);
+        }
+        return rights;
     }
 }
