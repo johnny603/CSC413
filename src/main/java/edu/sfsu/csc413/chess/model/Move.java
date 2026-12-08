@@ -19,30 +19,49 @@ package edu.sfsu.csc413.chess.model;
  * @param moved       the piece that moved
  * @param captured    the piece removed by this move, or null for a quiet move
  * @param promotesTo  the type a pawn became, or null if this is not a promotion
+ * @param type        the special-move kind, or {@link MoveType#NORMAL}
  */
 
 // records are basically immutable data carriers
-public record Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
+public record Move(
+        Position from,
+        Position to,
+        Piece moved,
+        Piece captured,
+        PieceType promotesTo,
+        MoveType type) {
+
+    public Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
+        this(from, to, moved, captured, promotesTo, MoveType.NORMAL);
+    }
 
     /**
      * A move to an empty square.
      */
     public static Move quiet(Position from, Position to, Piece moved) {
-        return new Move(from, to, moved, null, null);
+        return new Move(from, to, moved, null, null, MoveType.NORMAL);
     }
 
     /**
      * A move that removes an enemy piece from the destination square.
      */
     public static Move capture(Position from, Position to, Piece moved, Piece captured) {
-        return new Move(from, to, moved, captured, null);
+        return new Move(from, to, moved, captured, null, MoveType.NORMAL);
     }
 
     /**
      * A pawn reaching the far rank and becoming {@code promotesTo}.
      */
     public static Move promotion(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
-        return new Move(from, to, moved, captured, promotesTo);
+        return new Move(from, to, moved, captured, promotesTo, MoveType.NORMAL);
+    }
+
+    public static Move castling(Position from, Position to, Piece king) {
+        return new Move(from, to, king, null, null, MoveType.CASTLING);
+    }
+
+    public static Move enPassant(Position from, Position to, Piece pawn, Piece capturedPawn) {
+        return new Move(from, to, pawn, capturedPawn, null, MoveType.EN_PASSANT);
     }
 
     public boolean isCapture() {

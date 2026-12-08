@@ -65,29 +65,80 @@ public class Board {
     // apply a moved piece
     // update this to add the promotion type
     public void apply(Move move) {
-        place(move.from(), null);
         Piece piece = move.moved();
 
-        if (move.isPromotion()) {
-            piece = switch (move.promotesTo()) {
-                case QUEEN -> new Queen(piece.color());
-                case ROOK -> new Rook(piece.color());
-                case BISHOP -> new Bishop(piece.color());
-                case KNIGHT -> new Knight(piece.color());
-                default -> throw new IllegalArgumentException("Invalid promotion");
-            };
+        switch (move.type()) {
+            case NORMAL -> {
+                if (move.isPromotion()) {
+                    piece = switch (move.promotesTo()) {
+                        case QUEEN -> new Queen(piece.color());
+                        case ROOK -> new Rook(piece.color());
+                        case BISHOP -> new Bishop(piece.color());
+                        case KNIGHT -> new Knight(piece.color());
+                        default -> throw new IllegalArgumentException("Invalid promotion");
+                    };
+                }
+                place(move.from(), null);
+            }
+            case CASTLING -> {
+                Position rookFrom = castleRookPosition(move, true);
+                Position rookTo = castleRookPosition(move, false);
+                Piece rook = pieceAt(rookFrom);
+                if (rook == null || rook.type() != PieceType.ROOK
+                        || rook.color() != move.moved().color()) {
+                    throw new IllegalArgumentException("Castling move requires its rook");
+                }
+                place(move.from(), null);
+                place(rookFrom, null);
+                place(rookTo, rook);
+            }
+            case EN_PASSANT -> {
+                Position capturedPosition =
+                        new Position(move.to().file(), move.from().rank());
+                if (pieceAt(capturedPosition) != move.captured()) {
+                    throw new IllegalArgumentException(
+                            "En passant move requires the captured pawn");
+                }
+                place(move.from(), null);
+                place(capturedPosition, null);
+            }
         }
         place(move.to(), piece);
     }
 
     // restore a moved piece
     public void undo(Move move) {
+        undo(move, move.type() == MoveType.EN_PASSANT
+                ? new Position(move.to().file(), move.from().rank())
+                : move.to());
+    }
+
+    public void undo(Move move, Position capturedPosition) {
+        undo(move, capturedPosition, move.captured());
+    }
+
+    public void undo(Move move, Position capturedPosition, Piece capturedPiece) {
         place(move.to(), null);
         place(move.from(), move.moved());
 
-        if (move.isCapture()) {
-            place(move.to(), move.captured());
+        if (move.type() == MoveType.CASTLING) {
+            Position rookFrom = castleRookPosition(move, false);
+            Position rookTo = castleRookPosition(move, true);
+            Piece rook = pieceAt(rookFrom);
+            place(rookFrom, null);
+            place(rookTo, rook);
+        } else if (move.isCapture()) {
+            place(capturedPosition, capturedPiece);
         }
+    }
+
+    private static Position castleRookPosition(Move move, boolean beforeMove) {
+        int rank = move.from().rank();
+        boolean kingside = move.to().file() > move.from().file();
+        int file = beforeMove
+                ? (kingside ? Position.BOARD_SIZE - 1 : 0)
+                : (kingside ? move.to().file() - 1 : move.to().file() + 1);
+        return new Position(file, rank);
     }
 
     // One-line dump, for debugging
