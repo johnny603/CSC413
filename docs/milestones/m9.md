@@ -1,0 +1,214 @@
+# M9 — Your Engine, Your Idea
+
+**Course:** CSC 413 Software Development
+**Milestone:** M9 · Weeks 15–17, the last milestone
+**Objectives advanced:** 2 (interfaces, dependency inversion), 7 (test, debug, and maintain a medium-sized system), 8 (use professional tools)
+**Assigned:** Wednesday, December 2
+**Pitch due:** Thursday, December 3, 11:59 PM
+**Demo and defense:** Wednesday, December 9, in class
+**Due:** Monday, December 14, 11:59 PM
+
+---
+
+## The idea
+
+Your group chooses what to add to your engine. There is no fixed list, and
+ambition is rewarded: a bold goal that lands partway, with an honest record,
+can earn as much as a safe one finished.
+
+What stays the same is the method from M7 and M8. Before you change
+anything, find the assumption your idea breaks. Get a check that tells you
+whether it works. Hand the change over in steps, read what comes back, and
+write down your decisions.
+
+---
+
+## Groups: 2 to 4, one repository
+
+M9 is done in a group of **two to four**. Form it in class on Wednesday,
+December 2; it can be your M7 or M8 group, or a new one. If you can't find a
+group, tell me in class and I'll place you.
+
+- **One repository per group.** Start it from one member's M8 engine (the one
+  whose perft is green, if you have a choice), and give every member write
+  access: on GitHub, the repository → Settings → Collaborators.
+- **Every member owns a part**, named in the pitch, and commits it under
+  their own GitHub account. "Owns" means you can explain it and change it
+  without an agent. Your defense question is about your part.
+- **Each person is graded on their own part** and their own write-up, as
+  well as the group's demo.
+
+---
+
+## Some directions
+
+These are starting points, not a menu.
+
+| Idea | A check that tells you it works |
+|---|---|
+| A computer opponent (random, then greedy, then minimax), playable in your Swing view | Random: every move it plays is legal, over many games. Greedy or minimax: it finds mate in one, or mate in two, in positions you choose |
+| Chess960, or another variant, without copying the rules | Chess960 has published perft counts, like M8's |
+| A UCI adapter, so a standard chess program can drive your engine | A game played through a UCI interface such as Cute Chess or Arena |
+| PGN import and export: replay a famous game | Replaying it ends in the position published for that game (compare FENs) |
+| Two players on two machines | A full game across the network, with an illegal move rejected |
+| A puzzle mode that checks the solution | Puzzles with known solutions, such as Lichess's puzzle database |
+| A commentator that explains why a move is illegal | One test for each reason: pinned, in check, blocked, wrong turn |
+| Draws: threefold repetition and the fifty-move rule | Known game sequences that end in each draw |
+
+---
+
+## The pitch: `m9-pitch.md`
+
+One pitch per group. Write it in class on Wednesday and finish it by
+Thursday, 11:59 PM. Commit it at the top of the group's repository, tag it,
+and push. Each member submits the repository link on Canvas.
+
+```bash
+git add m9-pitch.md
+git commit -m "M9 pitch"
+git tag pitch-m9
+git push origin main --tags
+```
+
+I'll reply on Canvas by Friday, December 4: approved, or approved with a
+change.
+
+In your own words, under these headings:
+
+1. **Group.** Every member's name and GitHub username, and the part each one
+   owns.
+2. **The idea.** One sentence.
+3. **Why it's interesting.** To you: what you want to learn by building it.
+4. **Base goal.** The smallest version you will show on demo day.
+5. **Stretch goal.** What you'll add if the base goal works. This is the
+   extra credit (below).
+6. **How you'll know it works.** The test or oracle for the base goal, and
+   for the stretch.
+7. **What it breaks.** The assumption in your engine that this idea
+   challenges, and the classes you expect it to touch. Use the questions
+   from session 20 §3.
+8. **Risk.** What could stop you, and what you'll show if it does.
+
+---
+
+## Rules
+
+- **M8 stays green.** Your 83 tests and your perft test pass at the end, with
+  none changed or deleted.
+- **Add, don't rewrite.** Where you can, add the feature behind an interface,
+  as M7 added views. When you have to change existing code, record it in
+  `DECISIONS.md`.
+- **Agents are encouraged**, for any code. Inside your group, the shared
+  repository is everyone's, and its code may go to your agents. Do not give
+  another group's code to an agent or a chat.
+- **Your write-ups are in your own words.** An agent may check your facts; it
+  may not write your sentences.
+- **Only the JDK and JUnit**, unless your pitch names a library and why, and
+  I approve it.
+
+---
+
+## Demo day and your defense: Wednesday, December 9
+
+Each group has **five minutes, a hard stop**. Have it running before your
+turn, on one laptop.
+
+1. **Demo, three minutes.** Show the base goal working, and the stretch goal
+   if you have it. Run your check live: the tests, the perft count, the
+   replayed game.
+2. **Defense, two minutes.** I ask each person one short question about the
+   part they own or one of its `DECISIONS.md` entries, for example "show me
+   where your engine remembers X" or "what happens if Y?" You answer in your
+   own words, from the code, with no agent.
+
+The defense replaces the walkthrough in the final exam slot. The format of
+the final exam on Monday, December 14 will be announced.
+
+If you can't be in class on December 9 for a documented reason, tell me
+before then, and we'll arrange the defense another time.
+
+---
+
+## Extra credit: the stretch goal
+
+Up to **20% extra on M9** for the stretch goal named in your pitch. To earn
+it:
+
+- the stretch goal is in `m9-pitch.md`, tagged `pitch-m9`, by the pitch
+  deadline;
+- it works by the M9 deadline, shown by its check (a test, an oracle, or
+  your demo);
+- `m9-submission.md` says what it does and how you checked it.
+
+A stretch goal that works in part earns part of the extra credit, if the
+record says clearly what works and what doesn't.
+
+---
+
+## `DECISIONS.md`
+
+At least one new entry per member, for the part they own, in the same four
+parts as M8: context, options, decision, and how you'd know it's wrong. Put
+the author's name on each entry.
+
+---
+
+## `m9-submission.md`
+
+One file at the top of the group's repository. The group writes parts 1–4
+together; each member writes their own section for parts 5–8, under their
+name, in their own words.
+
+**The group:**
+
+1. **Group.** Every member, their GitHub username, and the part they own.
+2. **What you built.** The base goal, and the stretch goal if you reached
+   it. How to run it: the exact command.
+3. **The check.** Where your tests or oracle are, and what they showed.
+4. **What doesn't work.** Be specific. An honest record here is graded as
+   evidence, not as a loss.
+
+**Each member, under your own name:**
+
+5. **Tools.** The agent or chat, and the model.
+6. **What it broke.** In your part: the assumption it challenged, and which
+   classes changed, with file and line.
+7. **Requests.** The requests that mattered, word for word, and what came
+   back.
+8. **Review.** Two places in your part that matter, each with file and line:
+   what it does, how you checked it, and your decision.
+
+---
+
+## What you submit
+
+One member tags the group's final commit:
+
+```bash
+git add -A
+git commit -m "M9: <what you did>"
+git tag submit-m9
+git push origin main --tags
+```
+
+**The tag is the submission.** Verify on GitHub: the repository → Tags →
+`submit-m9`. Each member submits the repository link on Canvas.
+
+---
+
+## How it is graded
+
+| Criterion | Weight |
+|---|---|
+| `m9-pitch.md`, tagged `pitch-m9` by the pitch deadline, with all eight parts (group) | 10% |
+| The base goal works, shown by its check; or an honest record of how far it got and why (group) | 25% |
+| The check: tests or an oracle for the new feature, and M8's tests and perft still green (group) | 10% |
+| Your part: your commits, and it does what the pitch said it would | 15% |
+| Your `DECISIONS.md` entry: specific, matching your code | 10% |
+| Your section of `m9-submission.md`: specific, with file and line, in your own words | 10% |
+| Your defense answer on December 9 | 15% |
+| The demo fits in five minutes and runs the check live (group) | 5% |
+| **Extra credit:** the stretch goal from your pitch, working and checked (group) | up to +20% |
+
+M9 can't be your dropped milestone. The syllabus drops your lowest score
+among M0–M8.
