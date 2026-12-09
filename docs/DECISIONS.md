@@ -1,5 +1,5 @@
 ### M9 proposed UML
-```
+```mermaid
 classDiagram
 class ComputerPlayer {
 <<interface>>
