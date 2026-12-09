@@ -1,5 +1,5 @@
 1. Group
-Name: Johnny Santamaria; 
+Name: Johnny Santamaria; CJ; Daniela; Gev
 Github Username: johnny603; gverango; daalbertof; CJDC64
 
 2. The idea
@@ -52,3 +52,10 @@ Prefer keeping the existing engine classes unchanged wherever possible.
 - Difficulty adjustments may be too sensitive to temporary material advantages.
 - Integrating asynchronous AI computation with Swing could introduce UI responsiveness issues.
 If Minimax cannot be completed, demonstrate the Random and Greedy implementations and document the limitations.
+
+9. Seperation of tasks
+   Member	Implementation	Individual documentation
+   Johnny	Architecture and controller integration	Interface and dependency inversion decisions
+   CJ	Random AI	Random selection and legal move handling
+   Daniela	Greedy AI and evaluation	Heuristic evaluation decisions
+   Gev	Difficulty manager	Difficulty thresholds and progression
