@@ -1,3 +1,68 @@
+### M9 proposed UML
+```
+classDiagram
+class ComputerPlayer {
+<<interface>>
++chooseMove(Game) Move
+}
+
+    class RandomAI {
+        +chooseMove(Game) Move
+    }
+
+    class GreedyAI {
+        +chooseMove(Game) Move
+    }
+
+    class MinimaxAI {
+        +chooseMove(Game) Move
+    }
+
+    class BoardEvaluator {
+        +evaluate(Game) int
+    }
+
+    class DifficultyManager {
+        +getDifficulty(Game) Difficulty
+    }
+
+    class GameController
+    class Game
+    class MoveGenerator
+
+    ComputerPlayer <|.. RandomAI
+    ComputerPlayer <|.. GreedyAI
+    ComputerPlayer <|.. MinimaxAI
+    GreedyAI --> BoardEvaluator
+    MinimaxAI --> BoardEvaluator
+    GameController --> ComputerPlayer
+    GameController --> DifficultyManager
+    DifficultyManager --> BoardEvaluator
+    ComputerPlayer --> MoveGenerator
+```
+
+### M9 proposed sequence
+```mermaid
+sequenceDiagram
+    actor Human
+    participant Controller as GameController
+    participant Difficulty as DifficultyManager
+    participant AI as ComputerPlayer
+    participant Generator as MoveGenerator
+    participant Game
+
+    Human->>Controller: Submit human move
+    Controller->>Game: Apply legal move
+    Controller->>Difficulty: Determine difficulty
+    Difficulty-->>Controller: Selected AI strategy
+    Controller->>AI: chooseMove(game)
+    AI->>Generator: Generate legal moves
+    Generator-->>AI: Legal moves
+    AI-->>Controller: Selected move
+    Controller->>Game: Apply AI move
+    Controller->>Controller: Update view
+```
+
 ### Class diagram for castling and en passant, proved by perft
 
 ```mermaid
