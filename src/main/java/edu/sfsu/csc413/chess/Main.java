@@ -2,6 +2,8 @@ package edu.sfsu.csc413.chess;
 
 // import extra views if you create more
 import edu.sfsu.csc413.chess.engine.Game;
+import edu.sfsu.csc413.chess.view.AdaptiveGameController;
+import edu.sfsu.csc413.chess.view.AdaptiveSwingView;
 import edu.sfsu.csc413.chess.view.BoardView;
 import edu.sfsu.csc413.chess.view.BorderedView;
 import edu.sfsu.csc413.chess.view.ConsoleView;
@@ -24,7 +26,9 @@ public final class Main {
         Game game = new Game();
         BoardView view = chooseView(args);
 
-        GameController controller = new GameController(game, view);
+        GameController controller = view instanceof AdaptiveSwingView
+                ? new AdaptiveGameController(game, view)
+                : new GameController(game, view);
         controller.start();
     }
 
@@ -34,7 +38,8 @@ public final class Main {
         String name = args.length > 0 ? args[0].toLowerCase() : "";
         return switch (name) {
             case "emoji" -> new EmojiView();
-            case "swing" -> new SwingView();
+            case "swing", "adaptive", "computer" -> new AdaptiveSwingView();
+            case "local" -> new SwingView();
             case "bordered" -> new BorderedView();
             case "glyph" -> new NewGlyph();
             case "http" -> new HttpView();
