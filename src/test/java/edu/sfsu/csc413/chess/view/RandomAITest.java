@@ -2,6 +2,7 @@ package edu.sfsu.csc413.chess.view;
 
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.model.Move;
+import edu.sfsu.csc413.chess.view.ai.RandomAI;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
